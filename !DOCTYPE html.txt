@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSI Model 7 Layers — 3D Minimal</title>
+  <!-- Google Fonts: Kanit (Thai/Friendly) & Nunito (Rounded English) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            thai: ['Kanit', 'sans-serif'],
+            display: ['Nunito', 'Kanit', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F8F7F4',
+            ink: '#2D3142',
+            muted: '#6E758A',
+          },
+          boxShadow: {
+            clay: '0 18px 40px -12px rgba(45, 49, 66, 0.08), 0 4px 12px -4px rgba(45, 49, 66, 0.04)',
+            btn: '0 10px 24px -6px rgba(45, 49, 66, 0.14)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #F8F7F4;
+      --stack-gap: 44px;
+      --slab-w: 228px;
+      --slab-h: 228px;
+      --slab-thick: 28px;
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --stack-gap: 36px;
+        --slab-w: 176px;
+        --slab-h: 176px;
+        --slab-thick: 22px;
+      }
+    }
+
+    body {
+      background-color: var(--bg);
+      color: #2D3142;
+      font-family: 'Kanit', 'Nunito', sans-serif;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(255, 92, 108, 0.06), transparent 36%),
+        radial-gradient(circle at 86% 24%, rgba(41, 182, 246, 0.07), transparent 38%),
+        radial-gradient(circle at 50% 88%, rgba(155, 107, 255, 0.06), transparent 40%);
+    }
+
+    /* 3D Isometric Stage */
+    .scene {
+      perspective: 1400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-height: 490px;
+      user-select: none;
+    }
+
+    @media (max-width: 640px) {
+      .scene {
+        min-height: 390px;
+      }
+    }
+
+    .iso-tower {
+      position: relative;
+      width: var(--slab-w);
+      height: var(--slab-h);
+      transform-style: preserve-3d;
+      transform: rotateX(56deg) rotateZ(-42deg);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: gentleFloat 5.5s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% {
+        transform: rotateX(56deg) rotateZ(-42deg) translateZ(0px);
+      }
+      50% {
+        transform: rotateX(56deg) rotateZ(-42deg) translateZ(8px);
+      }
+    }
+
+    /* Individual 3D Clay Slab */
+    .slab {
+      position: absolute;
+      inset: 0;
+      width: var(--slab-w);
+      height: var(--slab-h);
+      transform-style: preserve-3d;
+      cursor: pointer;
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+      transform: translateZ(calc(var(--idx) * var(--stack-gap) + var(--lift, 0px)));
+    }
+
+    .slab.expanded {
+      --stack-gap: 60px;
+    }
+
+    @media (max-width: 640px) {
+      .slab.expanded {
+        --stack-gap: 48px;
+      }
+    }
+
+    .slab:hover {
+      --lift: 10px;
+    }
+
+    .slab.active {
+      --lift: 18px;
+      transform: translateZ(calc(var(--idx) * var(--stack-gap) + var(--lift, 0px))) translateX(-16px) translateY(16px);
+      filter: drop-shadow(0 20px 26px rgba(45, 49, 66, 0.16));
+    }
+
+    .slab.pulse-glow .face-top {
+      box-shadow:
+        inset 0 0 0 3px rgba(255, 255, 255, 0.92),
+        0 0 28px 6px rgba(255, 255, 255, 0.85),
+        0 0 42px 8px var(--c-main);
+    }
+
+    /* Slab Faces */
+    .face {
+      position: absolute;
+      backface-visibility: hidden;
+    }
+
+    .face-top {
+      width: var(--slab-w);
+      height: var(--slab-h);
+      border-radius: 26px;
+      background: linear-gradient(135deg, var(--c-light) 0%, var(--c-main) 100%);
+      box-shadow:
+        inset 0 3px 6px rgba(255, 255, 255, 0.55),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      transition: box-shadow 0.3s ease;
+    }
+
+    /* Right-front edge (along X axis, facing bottom-right) */
+    .face-front {
+      width: var(--slab-w);
+      height: var(--slab-thick);
+      bottom: 0;
+      left: 0;
+      border-radius: 0 0 22px 22px;
+      background: linear-gradient(180deg, var(--c-side-a) 0%, var(--c-dark) 100%);
+      transform-origin: bottom;
+      transform: rotateX(-90deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.2);
+    }
+
+    /* Left-front edge (along Y axis, facing bottom-left) */
+    .face-left {
+      width: var(--slab-thick);
+      height: var(--slab-h);
+      top: 0;
+      left: 0;
+      border-radius: 22px 0 0 22px;
+      background: linear-gradient(90deg, var(--c-dark) 0%, var(--c-side-b) 100%);
+      transform-origin: left;
+      transform: rotateY(90deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      writing-mode: vertical-rl;
+      transform: rotateY(90deg);
+    }
+
+    .face-left-label {
+      transform: rotate(180deg);
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.95);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+      white-space: nowrap;
+    }
+
+    .face-front-label {
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 640px) {
+      .face-top {
+        border-radius: 20px;
+        padding: 10px;
+      }
+      .face-left-label {
+        font-size: 9px;
+      }
+      .face-front-label {
+        font-size: 8.5px;
+      }
+    }
+
+    /* Soft floor shadow under stack */
+    .floor-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: 34px;
+      background: rgba(45, 49, 66, 0.11);
+      filter: blur(22px);
+      transform: translateZ(-28px) scale(1.06);
+      pointer-events: none;
+    }
+
+    /* Mini Cute Badge & Icon on top of Slab */
+    .slab-num-pill {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--c-dark);
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .slab-title-top {
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      color: #ffffff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .slab-icons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-size: 20px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    @media (max-width: 640px) {
+      .slab-num-pill {
+        width: 24px;
+        height: 24px;
+        font-size: 11px;
+        top: 9px;
+        left: 9px;
+      }
+      .slab-icons {
+        font-size: 16px;
+        padding: 6px 10px;
+        gap: 6px;
+      }
+      .slab-title-top {
+        font-size: 11.5px;
+      }
+    }
+
+    /* Animated Packet Orb */
+    .packet-orb {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      left: 50%;
+      top: 50%;
+      margin-left: -13px;
+      margin-top: -13px;
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #FFE066 45%, #FF9F1C 100%);
+      box-shadow:
+        0 0 18px 6px rgba(255, 224, 102, 0.85),
+        0 0 32px 10px rgba(255, 159, 28, 0.55);
+      transform-style: preserve-3d;
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.38s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.25s ease;
+      z-index: 40;
+    }
+
+    .packet-orb.visible {
+      opacity: 1;
+    }
+
+    /* Detail card smooth fade/slide */
+    .card-swap {
+      animation: cardIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Subtle group bracket pill */
+    .group-pill {
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .group-pill.active-group {
+      transform: translateX(4px);
+      box-shadow: 0 8px 20px -6px rgba(45, 49, 66, 0.14);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
+
+    <!-- Header -->
+    <header class="text-center mb-6 sm:mb-8">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 backdrop-blur border border-white shadow-sm text-xs font-semibold text-muted mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        Vibe Code · Interactive 3D
+      </div>
+      <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-ink">
+        OSI Model <span class="bg-gradient-to-r from-[#FF5C6C] via-[#9B6BFF] to-[#29B6F6] bg-clip-text text-transparent">7 Layers</span>
+      </h1>
+      <p class="text-muted text-sm sm:text-base mt-2 font-normal">
+        กดที่แต่ละชั้นเพื่อดูว่าข้อมูลเดินทางยังไง ✨
+      </p>
+
+      <!-- Action Controls -->
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
+        <button id="btnPacket" type="button"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink text-white text-sm font-medium shadow-btn hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer">
+          <span id="btnPacketIcon">🚀</span>
+          <span id="btnPacketText">ส่งข้อมูลตัวอย่าง</span>
+        </button>
+
+        <button id="btnExpand" type="button"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-ink text-sm font-medium border border-black/5 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer">
+          <span id="btnExpandIcon">🪄</span>
+          <span id="btnExpandText">กางชั้น 3D</span>
+        </button>
+      </div>
+
+      <!-- Journey status pill (shown while animating) -->
+      <div id="journeyStatus" class="hidden mt-3">
+        <span id="journeyStatusText"
+          class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-xs sm:text-sm font-medium shadow-sm">
+          กำลังส่งข้อมูลลง...
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Split View -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+      <!-- Left / Center: 3D Isometric Stack + Group Indicators -->
+      <section class="lg:col-span-7 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 relative">
+
+        <!-- 3D Scene -->
+        <div class="scene w-full max-w-[420px]">
+          <div id="isoTower" class="iso-tower" aria-label="แผนภาพ 3 มิติของ OSI Model 7 ชั้น">
+            <div class="floor-shadow"></div>
+            <!-- Glowing Packet Orb -->
+            <div id="packetOrb" class="packet-orb"></div>
+            <!-- Slabs injected by JS -->
+          </div>
+        </div>
+
+        <!-- Subtle Group Badges (Matching reference infographic) -->
+        <div class="flex sm:flex-col flex-row flex-wrap justify-center gap-2.5 sm:gap-3.5 sm:w-44 shrink-0">
+          <button type="button" data-group="software"
+            class="group-pill text-left px-3.5 py-2.5 rounded-2xl bg-white/85 backdrop-blur border border-white shadow-sm cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-base">☁️</span>
+              <span class="text-xs font-bold text-ink">Software Layer</span>
+            </div>
+            <p class="text-[11px] text-muted mt-0.5 pl-6">ชั้น 7–5 · ชั้นซอฟต์แวร์</p>
+          </button>
+
+          <button type="button" data-group="heart"
+            class="group-pill text-left px-3.5 py-2.5 rounded-2xl bg-sky-50/90 backdrop-blur border border-sky-200/70 shadow-sm cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-base">💙</span>
+              <span class="text-xs font-bold text-sky-700">Heart of OSI</span>
+            </div>
+            <p class="text-[11px] text-sky-600/90 mt-0.5 pl-6">ชั้น 4 · หัวใจของ OSI</p>
+          </button>
+
+          <button type="button" data-group="hardware"
+            class="group-pill text-left px-3.5 py-2.5 rounded-2xl bg-white/85 backdrop-blur border border-white shadow-sm cursor-pointer">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🖥️</span>
+              <span class="text-xs font-bold text-ink">Hardware Layer</span>
+            </div>
+            <p class="text-[11px] text-muted mt-0.5 pl-6">ชั้น 3–1 · ชั้นฮาร์ดแวร์</p>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- Right Panel: Floating Minimal Detail Card -->
+      <section class="lg:col-span-5">
+        <div id="detailCard" class="bg-white rounded-[28px] p-6 sm:p-8 shadow-clay border border-white/80 card-swap">
+
+          <!-- Top Row: Layer Badge & Group -->
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5">
+              <span id="cardNum"
+                class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-display font-extrabold text-lg shadow-sm">
+                7
+              </span>
+              <div>
+                <div id="cardGroupBadge" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  ☁️ Software Layer
+                </div>
+              </div>
+            </div>
+
+            <!-- Up / Down Navigation -->
+            <div class="flex items-center gap-1.5">
+              <button id="btnUp" type="button" title="ขึ้นไปชั้นบน"
+                class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-ink flex items-center justify-center transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+                </svg>
+              </button>
+              <button id="btnDown" type="button" title="ลงไปชั้นล่าง"
+                class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-ink flex items-center justify-center transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Title -->
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="cardEng" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-ink leading-tight">
+                Application
+              </h2>
+              <p id="cardThai" class="text-base font-medium text-muted mt-0.5">
+                ชั้นแอปพลิเคชัน
+              </p>
+            </div>
+            <div id="cardBigIcon" class="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-2xl shrink-0 border border-slate-100">
+              🌐
+            </div>
+          </div>
+
+          <!-- Easy Explanation -->
+          <p id="cardDesc" class="mt-4 text-sm sm:text-[15px] leading-relaxed text-ink/90">
+            ส่วนที่ผู้ใช้สัมผัสโดยตรง เช่น เว็บเบราว์เซอร์ อีเมล
+          </p>
+
+          <!-- Real-world Analogy Box -->
+          <div id="cardAnalogyBox" class="mt-4 p-4 rounded-2xl bg-slate-50/90 border border-slate-100">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">
+              💡 เปรียบเทียบให้เข้าใจง่าย
+            </div>
+            <p id="cardAnalogy" class="text-xs sm:text-sm text-ink/85 leading-relaxed">
+              เหมือนหน้าจอแอปแชทที่เราพิมพ์ข้อความหาเพื่อน
+            </p>
+          </div>
+
+          <!-- Protocols -->
+          <div class="mt-5">
+            <div class="text-xs font-semibold text-muted mb-2.5">
+              โปรโตคอล / เทคโนโลยีที่พบบ่อย
+            </div>
+            <div id="cardProtocols" class="flex flex-wrap gap-2">
+              <!-- Pills injected by JS -->
+            </div>
+          </div>
+
+          <!-- Quick layer selector dots -->
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-[11px] text-muted">เลือกดูชั้นด่วน</span>
+            <div id="quickDots" class="flex items-center gap-1.5">
+              <!-- Dots injected by JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="text-center mt-10 text-xs text-muted/80">
+      สร้างด้วยแรงบันดาลใจจาก OSI Model 7 Layers · เรียนรู้ง่ายๆ สไตล์ 3D Minimal
+    </footer>
+  </div>
+
+  <script>
+    // OSI Model Data (Layer 1 at index 0 -> Layer 7 at index 6 for bottom-to-top 3D stacking)
+    const LAYERS = [
+      {
+        num: 1,
+        eng: 'Physical',
+        thai: 'ชั้นกายภาพ',
+        group: 'hardware',
+        groupLabel: '🖥️ Hardware Layer · ชั้นฮาร์ดแวร์',
+        groupBg: 'bg-indigo-50 text-indigo-700',
+        cLight: '#5C7CFA',
+        cMain: '#3B5BDB',
+        cSideA: '#324EC2',
+        cSideB: '#2A41A6',
+        cDark: '#23368A',
+        icons: '🔌',
+        slabIcons: ['🔌', '🔋', '📶'],
+        frontText: 'RS-232 · DSL · 100BASE-TX',
+        desc: 'ส่งสัญญาณไฟฟ้า แสง หรือคลื่นวิทยุผ่านสายและอุปกรณ์จริง เพื่อให้ข้อมูลเป็น 0 กับ 1 เดินทางออกไปได้',
+        analogy: 'เหมือนถนน สายไฟ หรือท่อส่งน้ำจริงๆ ที่ให้ข้อมูลวิ่งผ่านไปยังปลายทาง',
+        protocols: ['RS-232', 'RS-245', 'V.34', '100 BASE-TX', 'ISDN', 'DSL', '802.11']
+      },
+      {
+        num: 2,
+        eng: 'Data Link',
+        thai: 'ชั้นเชื่อมโยงข้อมูล',
+        group: 'hardware',
+        groupLabel: '🖥️ Hardware Layer · ชั้นฮาร์ดแวร์',
+        groupBg: 'bg-blue-50 text-blue-700',
+        cLight: '#749BFF',
+        cMain: '#4D7CFE',
+        cSideA: '#3D69E6',
+        cSideB: '#3157C7',
+        cDark: '#2948A8',
+        icons: '📡',
+        slabIcons: ['🔀', '📶'],
+        frontText: 'Ethernet · Wi-Fi · MAC',
+        desc: 'จัดการการส่งข้อมูลในเครือข่ายเดียวกันด้วย MAC Address และตรวจสอบความผิดพลาดเบื้องต้นของการส่ง',
+        analogy: 'เหมือนคนส่งของภายในหมู่บ้านเดียวกัน ที่รู้จักบ้านเลขที่ (MAC Address) ของทุกหลัง',
+        protocols: ['Ethernet', '802.11', 'MAC', 'LLC', 'WLAN', 'ATM', 'HDLC', 'Frame Relay', 'PPP', '802.1', 'Token Ring']
+      },
+      {
+        num: 3,
+        eng: 'Network',
+        thai: 'ชั้นเครือข่าย',
+        group: 'hardware',
+        groupLabel: '🖥️ Hardware Layer · ชั้นฮาร์ดแวร์',
+        groupBg: 'bg-orange-50 text-orange-700',
+        cLight: '#FFB067',
+        cMain: '#FF9233',
+        cSideA: '#E87B1E',
+        cSideB: '#CC6714',
+        cDark: '#AD540C',
+        icons: '🗺️',
+        slabIcons: ['🛰️', '🧭'],
+        frontText: 'IP · ARP · ICMP · OSPF',
+        desc: 'หาเส้นทางที่ดีที่สุด (Routing) และกำหนด IP Address เพื่อส่งข้อมูลข้ามเครือข่ายไปยังปลายทางที่อยู่ไกลๆ',
+        analogy: 'เหมือนระบบ GPS หรือไปรษณีย์กลางที่ช่วยเลือกเส้นทางข้ามเมืองให้พัสดุไปถึงถูกจังหวัด',
+        protocols: ['IP', 'ARP', 'IPSec', 'ICMP', 'IGMP', 'OSPF']
+      },
+      {
+        num: 4,
+        eng: 'Transport',
+        thai: 'ชั้นขนส่งข้อมูล (หัวใจของ OSI)',
+        group: 'heart',
+        groupLabel: '💙 Heart of OSI · หัวใจของ OSI',
+        groupBg: 'bg-sky-50 text-sky-700',
+        cLight: '#63D0FF',
+        cMain: '#29B6F6',
+        cSideA: '#1BA0DE',
+        cSideB: '#1288C2',
+        cDark: '#0D70A1',
+        icons: '🚚',
+        slabIcons: ['💻', '↔️', '💻'],
+        frontText: 'TCP · UDP · SSL · TLS',
+        desc: 'ควบคุมการส่งข้อมูลให้ครบถ้วน ถูกต้อง และปลอดภัย โดยแบ่งข้อมูลใหญ่ๆ ออกเป็นชิ้นเล็กๆ (แพ็กเก็ต)',
+        analogy: 'เหมือนหัวหน้าขนส่งที่แพ็คของใส่กล่อง แปะเลข 1/3, 2/3, 3/3 และเช็กให้แน่ใจว่าของถึงครบไม่หาย',
+        protocols: ['TCP', 'UDP', 'SCTP', 'SSL', 'TLS']
+      },
+      {
+        num: 5,
+        eng: 'Session',
+        thai: 'ชั้นจัดการเซสชัน',
+        group: 'software',
+        groupLabel: '☁️ Software Layer · ชั้นซอฟต์แวร์',
+        groupBg: 'bg-purple-50 text-purple-700',
+        cLight: '#B691FF',
+        cMain: '#9B6BFF',
+        cSideA: '#8553EB',
+        cSideB: '#6E3FCC',
+        cDark: '#5930AD',
+        icons: '🤝',
+        slabIcons: ['🖥️', '🔗', '💻'],
+        frontText: 'TCP · SIP · RPC · Pipes',
+        desc: 'ทำหน้าที่เปิด ดูแล และปิดการเชื่อมต่อ (Session) ระหว่างอุปกรณ์สองฝั่งให้คุยกันได้อย่างต่อเนื่อง',
+        analogy: 'เหมือนการโทรหาเพื่อน: กดโทรออก (เปิด) → คุยกัน (ดูแล) → บอกลาแล้ววางสาย (ปิด)',
+        protocols: ['TCP', 'SIP', 'RPC', 'ROC', 'Named pipes']
+      },
+      {
+        num: 6,
+        eng: 'Presentation',
+        thai: 'ชั้นนำเสนอข้อมูล',
+        group: 'software',
+        groupLabel: '☁️ Software Layer · ชั้นซอฟต์แวร์',
+        groupBg: 'bg-lime-50 text-lime-700',
+        cLight: '#9AE075',
+        cMain: '#78C850',
+        cSideA: '#64B33D',
+        cSideB: '#51992E',
+        cDark: '#3F7D21',
+        icons: '🔐',
+        slabIcons: ['🔒', '🔑', '📄'],
+        frontText: 'HTML · JPEG · MP3 · AVI',
+        desc: 'แปลงรูปแบบข้อมูล เข้ารหัส (Encrypt) และบีบอัดไฟล์ให้ฝั่งรับและฝั่งส่งเข้าใจข้อมูลตรงกันและปลอดภัย',
+        analogy: 'เหมือนนักแปลภาษา + คนใส่กุญแจล็อกกล่องจดหมายก่อนส่งออกไป',
+        protocols: ['HTML', 'DOC', 'JPEG', 'MP3', 'AVI', 'Sockets']
+      },
+      {
+        num: 7,
+        eng: 'Application',
+        thai: 'ชั้นแอปพลิเคชัน',
+        group: 'software',
+        groupLabel: '☁️ Software Layer · ชั้นซอฟต์แวร์',
+        groupBg: 'bg-rose-50 text-rose-700',
+        cLight: '#FF8592',
+        cMain: '#FF5C6C',
+        cSideA: '#E84858',
+        cSideB: '#CC3746',
+        cDark: '#AD2A38',
+        icons: '🌐',
+        slabIcons: ['🌐', '✉️'],
+        frontText: 'HTTP · DNS · SMTP · FTP',
+        desc: 'ส่วนที่ผู้ใช้สัมผัสโดยตรงที่สุด เช่น เว็บเบราว์เซอร์ แอปอีเมล หรือการดาวน์โหลดไฟล์ต่างๆ',
+        analogy: 'เหมือนหน้าจอแอปแชทหรือเว็บเบราว์เซอร์ที่เราเห็นและกดใช้งานอยู่ตรงหน้า',
+        protocols: ['DNS', 'WWW', 'HTTP', 'P2P', 'EMAIL', 'POP', 'SMTP', 'Telnet', 'FTP']
+      }
+    ];
+
+    let selectedNum = 7;
+    let isExpanded = false;
+    let isJourneyRunning = false;
+
+    const towerEl = document.getElementById('isoTower');
+    const detailCard = document.getElementById('detailCard');
+    const packetOrb = document.getElementById('packetOrb');
+    const journeyStatus = document.getElementById('journeyStatus');
+    const journeyStatusText = document.getElementById('journeyStatusText');
+    const btnPacket = document.getElementById('btnPacket');
+    const btnPacketText = document.getElementById('btnPacketText');
+    const btnExpand = document.getElementById('btnExpand');
+    const btnExpandText = document.getElementById('btnExpandText');
+    const btnExpandIcon = document.getElementById('btnExpandIcon');
+    const btnUp = document.getElementById('btnUp');
+    const btnDown = document.getElementById('btnDown');
+
+    // Build 3D Slabs
+    function buildTower() {
+      LAYERS.forEach((layer, idx) => {
+        const slab = document.createElement('div');
+        slab.className = 'slab';
+        slab.dataset.num = layer.num;
+        slab.style.setProperty('--idx', idx);
+        slab.style.setProperty('--c-light', layer.cLight);
+        slab.style.setProperty('--c-main', layer.cMain);
+        slab.style.setProperty('--c-side-a', layer.cSideA);
+        slab.style.setProperty('--c-side-b', layer.cSideB);
+        slab.style.setProperty('--c-dark', layer.cDark);
+
+        const iconsHTML = layer.slabIcons.map(ic => `<span>${ic}</span>`).join('');
+
+        slab.innerHTML = `
+          <div class="face face-top">
+            <div class="slab-num-pill">${layer.num}</div>
+            <div class="slab-icons">${iconsHTML}</div>
+            <div class="slab-title-top">${layer.eng.toUpperCase()}</div>
+          </div>
+          <div class="face face-front">
+            <span class="face-front-label">${layer.frontText}</span>
+          </div>
+          <div class="face face-left">
+            <span class="face-left-label">${layer.num} · ${layer.eng.toUpperCase()}</span>
+          </div>
+        `;
+
+        slab.addEventListener('click', () => {
+          selectLayer(layer.num);
+        });
+
+        towerEl.appendChild(slab);
+      });
+    }
+
+    // Build Quick Selector Dots
+    function buildQuickDots() {
+      const container = document.getElementById('quickDots');
+      container.innerHTML = '';
+      // Display 7 down to 1
+      [...LAYERS].reverse().forEach(layer => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.dataset.num = layer.num;
+        dot.title = `Layer ${layer.num}: ${layer.eng}`;
+        dot.className = 'w-6 h-6 rounded-full text-[11px] font-display font-bold transition-all cursor-pointer flex items-center justify-center';
+        dot.textContent = layer.num;
+        dot.addEventListener('click', () => selectLayer(layer.num));
+        container.appendChild(dot);
+      });
+    }
+
+    // Select a Layer and update UI
+    function selectLayer(num, fromJourney = false) {
+      selectedNum = num;
+      const layer = LAYERS.find(l => l.num === num);
+      if (!layer) return;
+
+      // Update slab active state
+      document.querySelectorAll('.slab').forEach(el => {
+        const isActive = Number(el.dataset.num) === num;
+        el.classList.toggle('active', isActive && !fromJourney);
+      });
+
+      // Update group pills
+      document.querySelectorAll('.group-pill').forEach(pill => {
+        pill.classList.toggle('active-group', pill.dataset.group === layer.group);
+      });
+
+      // Update detail card content with gentle animation
+      detailCard.classList.remove('card-swap');
+      void detailCard.offsetWidth; // trigger reflow
+      detailCard.classList.add('card-swap');
+
+      const cardNum = document.getElementById('cardNum');
+      cardNum.textContent = layer.num;
+      cardNum.style.background = `linear-gradient(135deg, ${layer.cLight}, ${layer.cMain})`;
+
+      const groupBadge = document.getElementById('cardGroupBadge');
+      groupBadge.textContent = layer.groupLabel;
+      groupBadge.className = `inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${layer.groupBg}`;
+
+      document.getElementById('cardEng').textContent = layer.eng;
+      document.getElementById('cardThai').textContent = layer.thai;
+      document.getElementById('cardBigIcon').textContent = layer.icons;
+      document.getElementById('cardDesc').textContent = layer.desc;
+      document.getElementById('cardAnalogy').textContent = layer.analogy;
+
+      // Protocols pills
+      const protoWrap = document.getElementById('cardProtocols');
+      protoWrap.innerHTML = '';
+      layer.protocols.forEach(p => {
+        const tag = document.createElement('span');
+        tag.className = 'px-3 py-1 rounded-full text-xs font-display font-bold border transition-transform hover:-translate-y-0.5';
+        tag.style.color = layer.cDark;
+        tag.style.backgroundColor = `${layer.cMain}16`;
+        tag.style.borderColor = `${layer.cMain}33`;
+        tag.textContent = p;
+        protoWrap.appendChild(tag);
+      });
+
+      // Up/Down button state
+      btnUp.disabled = num >= 7;
+      btnDown.disabled = num <= 1;
+
+      // Quick dots highlight
+      document.querySelectorAll('#quickDots button').forEach(dot => {
+        const n = Number(dot.dataset.num);
+        const l = LAYERS.find(x => x.num === n);
+        if (n === num) {
+          dot.style.backgroundColor = l.cMain;
+          dot.style.color = '#fff';
+          dot.style.transform = 'scale(1.12)';
+        } else {
+          dot.style.backgroundColor = '#F1F5F9';
+          dot.style.color = '#6E758A';
+          dot.style.transform = 'scale(1)';
+        }
+      });
+    }
+
+    // Toggle Expand / Collapse Stack
+    btnExpand.addEventListener('click', () => {
+      isExpanded = !isExpanded;
+      document.querySelectorAll('.slab').forEach(el => {
+        el.classList.toggle('expanded', isExpanded);
+      });
+      btnExpandText.textContent = isExpanded ? 'ซ้อนชั้น 3D' : 'กางชั้น 3D';
+      btnExpandIcon.textContent = isExpanded ? '📦' : '🪄';
+    });
+
+    // Up / Down arrows
+    btnUp.addEventListener('click', () => {
+      if (selectedNum < 7) selectLayer(selectedNum + 1);
+    });
+    btnDown.addEventListener('click', () => {
+      if (selectedNum > 1) selectLayer(selectedNum - 1);
+    });
+
+    // Group pills click jump
+    document.querySelectorAll('.group-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const g = pill.dataset.group;
+        if (g === 'software') selectLayer(7);
+        else if (g === 'heart') selectLayer(4);
+        else if (g === 'hardware') selectLayer(1);
+      });
+    });
+
+    // Helper for sleep
+    const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+    // Packet Journey Animation (7 -> 1 Encapsulation, then 1 -> 7 Decapsulation)
+    btnPacket.addEventListener('click', async () => {
+      if (isJourneyRunning) return;
+      isJourneyRunning = true;
+      btnPacket.disabled = true;
+      btnPacket.classList.add('opacity-70');
+      btnPacketText.textContent = 'กำลังส่งข้อมูล...';
+      journeyStatus.classList.remove('hidden');
+
+      const gap = isExpanded
+        ? (window.innerWidth <= 640 ? 48 : 60)
+        : (window.innerWidth <= 640 ? 36 : 44);
+
+      packetOrb.classList.add('visible');
+
+      const visitLayer = async (num, directionLabel) => {
+        const idx = num - 1;
+        const z = idx * gap + 34;
+        packetOrb.style.transform = `translateZ(${z}px)`;
+
+        journeyStatusText.textContent = `${directionLabel} · ชั้นที่ ${num} (${LAYERS[idx].eng})`;
+        selectLayer(num, true);
+
+        const slabEl = document.querySelector(`.slab[data-num="${num}"]`);
+        if (slabEl) slabEl.classList.add('pulse-glow');
+        await sleep(430);
+        if (slabEl) slabEl.classList.remove('pulse-glow');
+      };
+
+      // Down: Layer 7 -> 1 (Encapsulation)
+      for (let n = 7; n >= 1; n--) {
+        await visitLayer(n, '⬇️ ฝั่งส่ง (Encapsulation)');
+      }
+
+      journeyStatusText.textContent = '⚡ แปลงเป็นสัญญาณส่งถึงปลายทางแล้ว! กำลังส่งกลับขึ้น...';
+      await sleep(520);
+
+      // Up: Layer 1 -> 7 (Decapsulation)
+      for (let n = 1; n <= 7; n++) {
+        await visitLayer(n, '⬆️ ฝั่งรับ (Decapsulation)');
+      }
+
+      packetOrb.classList.remove('visible');
+      journeyStatusText.textContent = '✅ ส่งข้อมูลครบทั้ง 7 ชั้นเรียบร้อยแล้ว!';
+      selectLayer(7);
+
+      await sleep(1600);
+      journeyStatus.classList.add('hidden');
+      btnPacketText.textContent = 'ส่งข้อมูลตัวอย่าง';
+      btnPacket.disabled = false;
+      btnPacket.classList.remove('opacity-70');
+      isJourneyRunning = false;
+    });
+
+    // Initialize
+    buildTower();
+    buildQuickDots();
+    selectLayer(7);
+  </script>
+</body>
+</html>
